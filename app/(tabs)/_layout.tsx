@@ -116,7 +116,7 @@ export default function TabsLayout() {
                 <Ionicons name={focused ? iconActive : icon} size={size} color={color as string} />
               ),
               tabBarBadge: badgeValue,
-              tabBarBadgeStyle: { backgroundColor: theme.danger, color: '#fff' },
+              tabBarBadgeStyle: { backgroundColor: theme.danger, color: theme.onDanger },
               headerRight:
                 // Home and the Library draw their own header buttons.
                 name === 'index' ? () => <SettingsButton /> : undefined,

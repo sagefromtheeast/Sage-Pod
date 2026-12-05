@@ -166,7 +166,7 @@ export function GlassSegmentedControl<T extends string>({
                   styles.thumbSurface,
                   {
                     backgroundColor: theme.accent,
-                    shadowColor: theme.scheme === 'dark' ? '#000' : theme.textMuted,
+                    shadowColor: theme.shadow,
                   },
                 ]}
               />

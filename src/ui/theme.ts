@@ -31,10 +31,20 @@ export type Palette = {
   accentSoft: string;
   /** Destructive actions. */
   danger: string;
+  /** Text on a `danger` fill: badges, destructive buttons. */
+  onDanger: string;
   /** Track behind a progress fill. */
   track: string;
   /** Scrim over artwork for legibility. */
   scrim: string;
+  /** Hairline edge of a floating glass surface (tab bar, mini player, search). */
+  glassBorder: string;
+  /** A wash on glass: the tab bar's active pill. */
+  glassHighlight: string;
+  /** Unfilled track on glass: the mini player's progress line. */
+  glassTrack: string;
+  /** Drop shadow under floating surfaces. */
+  shadow: string;
 };
 
 const dark: Palette = {
@@ -45,13 +55,18 @@ const dark: Palette = {
   border: '#26332C',
   text: '#ECF3EE',
   textMuted: '#9BAAA1',
-  textFaint: '#6B7A72',
+  textFaint: '#8A9A91',
   accent: '#4ADE80',
   onAccent: '#06291A',
   accentSoft: 'rgba(74, 222, 128, 0.10)',
   danger: '#F87171',
+  onDanger: '#0E1512',
   track: '#2A3830',
   scrim: 'rgba(14, 21, 18, 0.72)',
+  glassBorder: 'rgba(255, 255, 255, 0.12)',
+  glassHighlight: 'rgba(255, 255, 255, 0.1)',
+  glassTrack: 'rgba(255, 255, 255, 0.08)',
+  shadow: '#000000',
 };
 
 const light: Palette = {
@@ -62,13 +77,18 @@ const light: Palette = {
   border: '#DDE7E1',
   text: '#101A15',
   textMuted: '#5A6A62',
-  textFaint: '#8A9992',
-  accent: '#16A34A',
+  textFaint: '#627169',
+  accent: '#15803D',
   onAccent: '#FFFFFF',
-  accentSoft: 'rgba(22, 163, 74, 0.10)',
+  accentSoft: 'rgba(21, 128, 61, 0.10)',
   danger: '#DC2626',
+  onDanger: '#FFFFFF',
   track: '#DFE9E3',
   scrim: 'rgba(247, 250, 248, 0.78)',
+  glassBorder: 'rgba(0, 0, 0, 0.08)',
+  glassHighlight: 'rgba(0, 0, 0, 0.06)',
+  glassTrack: 'rgba(0, 0, 0, 0.06)',
+  shadow: '#5A6A62',
 };
 
 const oled: Palette = {
@@ -79,13 +99,18 @@ const oled: Palette = {
   border: '#1F1F1F',
   text: '#F5F5F5',
   textMuted: '#A0A0A0',
-  textFaint: '#666666',
+  textFaint: '#888888',
   accent: '#4ADE80',
   onAccent: '#000000',
   accentSoft: 'rgba(74, 222, 128, 0.10)',
   danger: '#F87171',
+  onDanger: '#000000',
   track: '#1C1C1C',
   scrim: 'rgba(0, 0, 0, 0.85)',
+  glassBorder: 'rgba(255, 255, 255, 0.12)',
+  glassHighlight: 'rgba(255, 255, 255, 0.1)',
+  glassTrack: 'rgba(255, 255, 255, 0.08)',
+  shadow: '#000000',
 };
 
 export const palettes: Record<ColorScheme, Palette> = { light, dark, oled };

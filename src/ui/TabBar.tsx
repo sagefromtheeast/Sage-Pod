@@ -42,7 +42,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               {options.tabBarIcon?.({ focused, color, size: 22 })}
               {options.tabBarBadge != null ? (
                 <View style={[styles.badge, { backgroundColor: theme.danger, borderColor: theme.surface }]}>
-                  <Text style={styles.badgeText}>{options.tabBarBadge}</Text>
+                  <Text style={[styles.badgeText, { color: theme.onDanger }]}>{options.tabBarBadge}</Text>
                 </View>
               ) : null}
             </Indicator>
@@ -115,7 +115,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
-    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: '700',
     lineHeight: 12,

@@ -69,10 +69,8 @@ export function GlassTabBar({
           styles.surface,
           {
             borderColor:
-              theme.scheme === 'dark'
-                ? 'rgba(255, 255, 255, 0.12)'
-                : 'rgba(0, 0, 0, 0.08)',
-            shadowColor: theme.scheme === 'dark' ? '#000' : theme.textMuted,
+              theme.glassBorder,
+            shadowColor: theme.shadow,
           },
         ]}
       >
@@ -85,9 +83,7 @@ export function GlassTabBar({
                 indicatorAnimatedStyle,
                 {
                   backgroundColor:
-                    theme.scheme === 'dark'
-                      ? 'rgba(255, 255, 255, 0.1)'
-                      : 'rgba(0, 0, 0, 0.06)',
+                    theme.glassHighlight,
                 },
               ]}
             />
@@ -158,7 +154,7 @@ export function GlassTabBar({
                           { backgroundColor: theme.danger },
                         ]}
                       >
-                        <Text style={styles.badgeText}>{badge}</Text>
+                        <Text style={[styles.badgeText, { color: theme.onDanger }]}>{badge}</Text>
                       </View>
                     )}
                   </View>
@@ -245,7 +241,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
-    color: '#ffffff',
     fontSize: 9,
     fontWeight: '700',
     lineHeight: 11,
