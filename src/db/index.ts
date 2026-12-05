@@ -46,23 +46,48 @@ let pendingTables = new Set<string>();
 /** Rows a quiet write is about to change; their events repaint nothing. */
 export const quietRows = new QuietRows();
 
+/** Normal coalescing window, and the longer one while a bulk job runs. */
+const FLUSH_MS = 40;
+const BULK_FLUSH_MS = 250;
+let bulkJobs = 0;
+
+function flush() {
+  if (flushHandle) clearTimeout(flushHandle);
+  flushHandle = null;
+  const tables = pendingTables;
+  pendingTables = new Set();
+  const notified = new Set<Listener>();
+  for (const table of tables) {
+    for (const listener of listeners.get(table) ?? []) notified.add(listener);
+  }
+  for (const listener of notified) listener();
+}
+
 function ensureChangeSubscription() {
   if (changeSubscription) return;
   changeSubscription = addDatabaseChangeListener(({ tableName, rowId }) => {
     if (quietRows.claim(tableName, rowId, Date.now())) return;
     pendingTables.add(tableName);
     if (flushHandle) return;
-    flushHandle = setTimeout(() => {
-      flushHandle = null;
-      const tables = pendingTables;
-      pendingTables = new Set();
-      const notified = new Set<Listener>();
-      for (const table of tables) {
-        for (const listener of listeners.get(table) ?? []) notified.add(listener);
-      }
-      for (const listener of notified) listener();
-    }, 40);
+    flushHandle = setTimeout(flush, bulkJobs > 0 ? BULK_FLUSH_MS : FLUSH_MS);
   });
+}
+
+/**
+ * For a job that writes many times in a row (refreshing every podcast):
+ * screens repaint at most four times a second until it ends, then once more at
+ * once, instead of re-running their queries after every podcast's write.
+ * Call the returned function when the job ends.
+ */
+export function batchChangeNotifications(): () => void {
+  bulkJobs += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    bulkJobs -= 1;
+    if (bulkJobs === 0 && flushHandle) flush();
+  };
 }
 
 /**
