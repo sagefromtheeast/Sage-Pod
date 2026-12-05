@@ -1,6 +1,9 @@
+import { fetch as expoFetch } from 'expo/fetch';
+
 import { basicAuthHeader, splitCredentials, type FeedCredentials } from './auth';
 import { findFeedLinks, looksLikeHtml, type FeedLink } from './autodiscovery';
 import { parseFeed, type ParsedFeed } from './parser';
+import { fetchFollowingRedirects } from './redirects';
 
 /** A feed body plus the cache validators to send on the next refresh. */
 export type FetchedFeed = {
@@ -85,16 +88,32 @@ export async function fetchFeed(
     Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8',
     'User-Agent': USER_AGENT,
   };
-  if (auth) headers['Authorization'] = basicAuthHeader(auth);
   if (validators.etag) headers['If-None-Match'] = validators.etag;
   if (validators.lastModified) headers['If-Modified-Since'] = validators.lastModified;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-  let response: Response;
+  type FeedResponse = Pick<Response, 'status' | 'ok' | 'headers' | 'text'>;
+  let response: FeedResponse;
+  // Where the feed was finally served from, for its relative links.
+  let finalUrl = fetchUrl;
   try {
-    response = await fetch(fetchUrl, { headers, signal: controller.signal, redirect: 'follow' });
+    if (auth) {
+      // Followed by hand, so the password never goes to another host or over
+      // plain http (iOS would otherwise carry it along every redirect).
+      const result = await fetchFollowingRedirects(expoFetch, fetchUrl, {
+        headers,
+        authorization: basicAuthHeader(auth),
+        signal: controller.signal,
+      });
+      response = result.response;
+      finalUrl = result.url;
+    } else {
+      const plain = await fetch(fetchUrl, { headers, signal: controller.signal, redirect: 'follow' });
+      response = plain;
+      finalUrl = plain.url || fetchUrl;
+    }
   } catch (error) {
     if (controller.signal.aborted) {
       throw new FeedError('The feed took too long to respond.', error);
@@ -132,7 +151,7 @@ export async function fetchFeed(
 
   // A website address: offer the feeds the page links to (autodiscovery).
   if (looksLikeHtml(body, response.headers.get('content-type'))) {
-    const feedLinks = findFeedLinks(body, response.url || fetchUrl);
+    const feedLinks = findFeedLinks(body, finalUrl);
     throw new FeedError(
       feedLinks.length > 0
         ? 'That address is a web page. Pick its feed below.'
@@ -146,7 +165,7 @@ export async function fetchFeed(
   try {
     // Redirects are followed above, so resolve relative URLs against wherever
     // we actually landed rather than where we started.
-    feed = parseFeed(body, response.url || fetchUrl);
+    feed = parseFeed(body, finalUrl);
   } catch (error) {
     throw new FeedError(
       error instanceof Error ? error.message : 'Could not read that feed.',

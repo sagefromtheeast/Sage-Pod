@@ -14,6 +14,7 @@ import { notifyDownloadFailed } from '@/notify';
 import { boolOverride, resolveOverride } from '@/feed/feedPrefs';
 import type { EpisodeWithFeed } from '@/db/types';
 import { basicAuthHeader } from '@/feed/auth';
+import { resolveAuthenticated } from '@/feed/authedRequest';
 import { feedCredentialsFor } from '@/feed/credentials';
 import { USER_AGENT } from '@/feed/fetch';
 import {
@@ -365,12 +366,15 @@ async function run(episodeId: number, isAuto: boolean, attempt = 0): Promise<voi
   const destination = new File(downloadDirectory(), fileNameFor(episode));
   const isExpoGo = Constants.appOwnership === 'expo';
   // A password-protected podcast's file, sent the password only on the feed's own host.
+  // Resolved through its redirects first: the download task follows them
+  // itself and, on iOS, would carry the password to wherever they lead.
   const auth = await feedCredentialsFor(episode.feed_id, episode.media_url);
-  const task = File.createDownloadTask(episode.media_url, destination, {
+  const remote = await resolveAuthenticated(episode.media_url, auth, USER_AGENT);
+  const task = File.createDownloadTask(remote.url, destination, {
     sessionType: isExpoGo ? 'foreground' : 'background',
     headers: {
       'User-Agent': USER_AGENT,
-      ...(auth ? { Authorization: basicAuthHeader(auth) } : {}),
+      ...(remote.authorization ? { Authorization: remote.authorization } : {}),
     },
   });
 
