@@ -19,6 +19,7 @@ import type { EpisodeWithFeed, FeedWithCounts } from '@/db/types';
 import { useQuery } from '@/db/useQuery';
 import { echoWindow, showEchoCard } from '@/echo/echo';
 import { getSurpriseSeed, shuffleSurprise, subscribeSurpriseSeed } from '@/discover/surpriseSeed';
+import { refreshSummary } from '@/feed/refreshSummary';
 import { refreshAllFeeds } from '@/feed/sync';
 import {
   classicsSince,
@@ -30,6 +31,7 @@ import {
 import { player, useEpisodePlayback } from '@/player';
 import { formatBytes } from '@/player/downloads';
 import { Artwork } from '@/ui/Artwork';
+import { showToast } from '@/ui/UndoToast';
 import { EpisodeList, useOpenEpisode } from '@/ui/episode/EpisodeList';
 import { EpisodeRow } from '@/ui/EpisodeRow';
 import { triggerHaptic } from '@/ui/haptics';
@@ -388,7 +390,7 @@ export default function HomeScreen() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await refreshAllFeeds({ force: true });
+      showToast(refreshSummary(await refreshAllFeeds({ force: true })));
     } finally {
       setRefreshing(false);
     }

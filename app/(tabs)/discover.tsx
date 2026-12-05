@@ -23,6 +23,7 @@ import { previewFeed } from '@/feed/sync';
 import { BottomSheet } from '@/ui/ActionSheet';
 import { Artwork } from '@/ui/Artwork';
 import { showDialog } from '@/ui/Dialog';
+import { EmptyState } from '@/ui/EmptyState';
 import { GlassSurface } from '@/ui/glass';
 import { importOpmlFile } from '@/ui/opmlImport';
 import { MINI_PLAYER_HEIGHT, radius, space, type as typography } from '@/ui/theme';
@@ -42,6 +43,9 @@ export default function DiscoverScreen() {
   const [term, setTerm] = useState(q ?? '');
   const [results, setResults] = useState<PodcastResult[]>([]);
   const [charts, setCharts] = useState<PodcastResult[]>([]);
+  // Offline, the charts never arrive: say so rather than spin for ever.
+  const [chartsState, setChartsState] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  const [chartsAttempt, setChartsAttempt] = useState(0);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,18 +66,22 @@ export default function DiscoverScreen() {
   useEffect(() => {
     let current = true;
     setCharts([]);
+    setChartsState('loading');
     // A few extra, so the chart still fills up after hiding subscribed shows.
     fetchTopPodcasts({ limit: 50, country })
       .then((found) => {
-        if (current) setCharts(found);
+        if (!current) return;
+        setCharts(found);
+        setChartsState('loaded');
       })
       .catch(() => {
-        // The charts are a nicety; a failure here should not block search.
+        // Search and "Add by URL" still work; the empty list explains and offers a retry.
+        if (current) setChartsState('failed');
       });
     return () => {
       current = false;
     };
-  }, [country]);
+  }, [country, chartsAttempt]);
 
   useEffect(() => {
     const query = term.trim();
@@ -94,10 +102,11 @@ export default function DiscoverScreen() {
           setResults(found);
           setError(null);
         })
-        .catch((err: unknown) => {
+        .catch(() => {
           if (requestId !== requestIdRef.current) return;
           setResults([]);
-          setError(err instanceof Error ? err.message : 'Search failed.');
+          // The raw message ("Network request failed") means nothing to a listener.
+          setError("Couldn't search right now. Check your connection and try again.");
         })
         .finally(() => {
           if (requestId === requestIdRef.current) setSearching(false);
@@ -124,9 +133,7 @@ export default function DiscoverScreen() {
           styles.searchBar,
           {
             borderColor:
-              theme.scheme === 'dark'
-                ? 'rgba(255, 255, 255, 0.12)'
-                : 'rgba(0, 0, 0, 0.08)',
+              theme.glassBorder,
           },
         ]}
       >
@@ -212,6 +219,17 @@ export default function DiscoverScreen() {
           ) : searching ? undefined : term.trim() ? (
             <Text style={[styles.message, { color: theme.textMuted }]}>
               Nothing found for “{term.trim()}”.
+            </Text>
+          ) : chartsState === 'failed' ? (
+            <EmptyState
+              icon="cloud-offline-outline"
+              title="Couldn't load the top podcasts"
+              message="Check your connection. You can still search, or add a podcast by its address."
+              action={{ label: 'Try again', onPress: () => setChartsAttempt((n) => n + 1) }}
+            />
+          ) : chartsState === 'loaded' ? (
+            <Text style={[styles.message, { color: theme.textMuted }]}>
+              You already follow every podcast in this chart. Search for more above.
             </Text>
           ) : (
             <ActivityIndicator style={styles.loader} color={theme.textFaint} />

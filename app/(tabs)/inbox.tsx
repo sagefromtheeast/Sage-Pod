@@ -26,9 +26,11 @@ import {
 import { setSetting, useSetting } from '@/db/settings';
 import type { EpisodeWithFeed } from '@/db/types';
 import { useQuery } from '@/db/useQuery';
+import { refreshSummary } from '@/feed/refreshSummary';
 import { refreshAllFeeds } from '@/feed/sync';
 import { player } from '@/player';
 import { showDialog } from '@/ui/Dialog';
+import { showToast } from '@/ui/UndoToast';
 import { EpisodeList } from '@/ui/episode/EpisodeList';
 import { ActionSheet } from '@/ui/ActionSheet';
 import { EmptyState } from '@/ui/EmptyState';
@@ -38,7 +40,6 @@ import { OverflowMenu } from '@/ui/OverflowMenu';
 import { SELECTION_BAR_HEIGHT, SelectionBar } from '@/ui/SelectionBar';
 import { SwipeableEpisodeRow } from '@/ui/SwipeableEpisodeRow';
 import { MINI_PLAYER_HEIGHT, radius, space, type as typography } from '@/ui/theme';
-import { showToast } from '@/ui/UndoToast';
 import { useEpisodeSelection } from '@/ui/useEpisodeSelection';
 import { useTheme } from '@/ui/useTheme';
 
@@ -87,7 +88,7 @@ export default function InboxScreen() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await refreshAllFeeds({ force: true });
+      showToast(refreshSummary(await refreshAllFeeds({ force: true })));
     } finally {
       setRefreshing(false);
     }

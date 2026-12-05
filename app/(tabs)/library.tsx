@@ -9,6 +9,7 @@ import { setSetting, useSetting } from '@/db/settings';
 import type { LibraryFeed } from '@/db/types';
 import { useQuery } from '@/db/useQuery';
 import { parseTags } from '@/feed/feedPrefs';
+import { refreshSummary } from '@/feed/refreshSummary';
 import { refreshAllFeeds } from '@/feed/sync';
 import {
   allTags,
@@ -24,6 +25,7 @@ import {
 } from '@/library/libraryView';
 import { ActionSheet } from '@/ui/ActionSheet';
 import { EmptyState } from '@/ui/EmptyState';
+import { showToast } from '@/ui/UndoToast';
 import { triggerHaptic } from '@/ui/haptics';
 import { gridTileSize } from '@/ui/layout';
 import { FEED_SELECTION_BAR_HEIGHT, FeedSelectionBar } from '@/ui/library/FeedSelectionBar';
@@ -34,7 +36,6 @@ import { PodcastCard } from '@/ui/PodcastCard';
 import { TextPromptSheet } from '@/ui/TextPromptSheet';
 import { MINI_PLAYER_HEIGHT, radius, space, type as typography } from '@/ui/theme';
 import { useLayout } from '@/ui/useLayout';
-import { showToast } from '@/ui/UndoToast';
 import { useTheme } from '@/ui/useTheme';
 
 type Shortcut = {
@@ -98,7 +99,7 @@ export default function LibraryScreen() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await refreshAllFeeds({ force: true });
+      showToast(refreshSummary(await refreshAllFeeds({ force: true })));
     } finally {
       setRefreshing(false);
     }
