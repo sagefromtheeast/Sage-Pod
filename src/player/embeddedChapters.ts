@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
 import type { EpisodeWithFeed } from '@/db/types';
-import { basicAuthHeader } from '@/feed/auth';
+import { resolveAuthenticated } from '@/feed/authedRequest';
 import { feedCredentialsFor } from '@/feed/credentials';
 import { USER_AGENT } from '@/feed/fetch';
 import type { Chapter } from '@/player/chapters';
@@ -29,11 +29,13 @@ export async function loadEmbeddedChapters(episode: EpisodeWithFeed): Promise<Ch
     }
   }
   const auth = await feedCredentialsFor(episode.feed_id, episode.media_url);
+  // Resolved through its redirects first, so the password goes nowhere else.
+  const remote = await resolveAuthenticated(episode.media_url, auth, USER_AGENT);
   const headers: Record<string, string> = {
     'User-Agent': USER_AGENT,
-    ...(auth ? { Authorization: basicAuthHeader(auth) } : {}),
+    ...(remote.authorization ? { Authorization: remote.authorization } : {}),
   };
-  return readEmbeddedChapters(await httpSource(episode.media_url, headers));
+  return readEmbeddedChapters(await httpSource(remote.url, headers));
 }
 
 type Handle = ReturnType<File['open']>;

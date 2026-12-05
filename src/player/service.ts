@@ -22,7 +22,8 @@ import { confirmMeteredStreaming } from '@/player/meteredGuard';
 import { afterLeaving, afterSkip, almostEnded, finishEffects } from '@/player/playedRules';
 import { positionAfterPause } from '@/player/resumeRewind';
 import { clampSpeed } from '@/player/speed';
-import { basicAuthHeader } from '@/feed/auth';
+import { resolveAuthenticated } from '@/feed/authedRequest';
+import { USER_AGENT } from '@/feed/fetch';
 import { feedCredentialsFor } from '@/feed/credentials';
 import { boolOverride, boostMillibels, playerVolume, resolveOverride, shouldSkipEnding } from '@/feed/feedPrefs';
 import { lockScreenOptions, onRemoteNext, setSkipSilence, setVolumeBoost } from '@/player/audioExtras';
@@ -219,9 +220,16 @@ class PlayerService {
 
     const settings = getSettings();
     const localUri = episode.download_state === 'done' ? getLocalEpisodePath(episode) : null;
-    const source = localUri ?? episode.media_url;
-    // A password-protected podcast's stream, from the feed's own host.
-    const auth = localUri ? null : await feedCredentialsFor(episode.feed_id, source);
+    // A password-protected podcast's stream, from the feed's own host, resolved
+    // through its redirects so the password goes nowhere else.
+    const remote = localUri
+      ? null
+      : await resolveAuthenticated(
+          episode.media_url,
+          await feedCredentialsFor(episode.feed_id, episode.media_url),
+          USER_AGENT
+        );
+    const source = localUri ?? remote?.url ?? episode.media_url;
 
     const skipIntro = episode.feed_skip_intro_seconds ?? 0;
     let startAt = options.startAt ?? episode.position;
@@ -249,7 +257,7 @@ class PlayerService {
       error: null,
     });
 
-    const player = createAudioPlayer(auth ? { uri: source, headers: { Authorization: basicAuthHeader(auth) } } : source, {
+    const player = createAudioPlayer(remote?.authorization ? { uri: source, headers: { Authorization: remote.authorization } } : source, {
       updateInterval: STATUS_INTERVAL_MS,
       keepAudioSessionActive: true,
     });

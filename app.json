@@ -16,7 +16,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.sagepod.player",
+      "bundleIdentifier": "com.sagefromtheeast.sagepodplayer",
       "infoPlist": {
         "UIBackgroundModes": [
           "audio"

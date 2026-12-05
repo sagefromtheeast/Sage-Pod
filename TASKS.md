@@ -234,6 +234,7 @@ destructive.
 - [x] 24c: widget resizable up to 260 dp tall; two-row layout with Next episode from 120 × 250 dp (`src/widget/layout.ts`, tests)
 - [x] One EAS production build (owner approved: SDK 58 and widget together): v0.29.0 (versionCode 2900, build `7b83da32`), then v0.29.1 (2901, build `9a105a05`, no Wi-Fi requirement)
 - [ ] On device: lock-screen and notification skip amounts and Next; skip silence; volume boost; unplug pauses; swipes, queue drag and seek bar on Gesture Handler 3; widget resized taller, Next from the widget
+- [ ] Owner: run the list above on the build now rolling out (the wider Play rollout went ahead, Dec 2026), and watch Play Console › Android vitals for crash or ANR spikes in its first week
 - [x] Move `Gesture.*` to Gesture Handler 3's hook API (`usePanGesture`, `useTapGesture`, `useCompetingGestures`): swipe rows, queue drag handles, seek bar, glass segmented control
 
 ## Open source and Google Play
@@ -247,7 +248,19 @@ destructive.
 - [x] Owner: Play developer account, create the app, first internal-testing upload (versionCode 2501, 7 Nov 2026). Build `8d24cea5` re-signed with the new upload key (SHA-1 `CB:CF:CF:C7:…:AD:5D`), which is now in EAS — see `docs/PLAY-STORE.md` › Upload key
 - [x] Next EAS production build: 0.25.2 (versionCode 2502, build `e2b2d60a`) signed with the upload key `CB:CF:CF:C7:…:AD:5D`, accepted on internal testing; drops `ACTIVITY_RECOGNITION` so the Health apps form no longer applies
 - [ ] Owner: closed test with at least 12 testers for 14 days before production (new personal accounts). Set up on 21 Nov 2026 with v0.29.0 (versionCode 2900); then Dashboard › Apply for production. v0.29.1 (2901) drops the Wi-Fi hardware requirement Play warned about
-- [ ] Before the first iOS build (needs a paid Apple developer account): change `ios.bundleIdentifier` in `app.json` to `com.sagefromtheeast.sagepodplayer` to match Android. Apple fixes it at registration.
+- [x] `ios.bundleIdentifier` changed to `com.sagefromtheeast.sagepodplayer` to match Android, before Apple registers it (council review, Dec 2026)
+
+## Release gate (council review, Dec 2026)
+- [x] `maestro/smoke.yaml`: launch, tabs, podcast link, subscribe, stream, mini player, Now Playing (`maestro/README.md`)
+- [ ] First run of the smoke flow on the internal-track build; fix any label it can't find
+- [ ] From the next release: promote only when the smoke flow passes and the phase's "On device" items are ticked; any change to `modules/`, `plugins/`, `patches/` or the SDK needs both
+
+## iOS release (owner: iOS is a near-term target, Dec 2026)
+- [x] Feed passwords follow redirects only to the same host and never from https to http, on iOS as on Android (`src/feed/redirects.ts`), so PRIVACY.md holds on both
+- [ ] Owner: paid Apple developer account; register the bundle ID `com.sagefromtheeast.sagepodplayer` (needs an EAS iOS build, so ask before spending)
+- [ ] App Store screenshots from a real iOS simulator or device. `store-assets/app-store` is the web render in an Android frame, which risks rejection under Guideline 2.3; don't upload it
+- [ ] App Review note for `NSAllowsArbitraryLoads` (kept: many podcasts still serve feeds and audio over plain http, and the app can't know their hosts in advance). Suggested text: "Sage Pod is a podcast player that plays any RSS feed the user adds. Many podcast feeds and audio files are still served over HTTP from hosts we can't list in advance, so arbitrary loads are needed for media and feeds. Passwords for protected feeds are never sent over HTTP after HTTPS."
+- [ ] On device (iOS): a password-protected feed refreshes, streams and downloads; one whose audio redirects to a CDN still plays
 - [x] EAS Submit: `eas-submit` service account (Play: release to testing tracks) and its JSON key in EAS (owner, 21 Nov 2026)
 - [x] First EAS Submit: v0.29.1 (versionCode 2901) uploaded to the internal track as a draft (21 Nov 2026). Uploads skip the store listing: the screenshots in `fastlane/metadata` are under Play's 1080 px minimum
 - [x] `.eas/workflows/release-play.yml`: build and submit in one manual run, from a release tag

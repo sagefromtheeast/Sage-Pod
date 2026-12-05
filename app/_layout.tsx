@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -17,7 +17,8 @@ import { useNotificationTaps } from '@/notify';
 import { manageAutoDownloads, useRetryHeldDownloadsOnPower } from '@/player/downloads';
 import { DialogHost } from '@/ui/Dialog';
 import { EpisodeActionsHost } from '@/ui/EpisodeActionsHost';
-import { palettes, space, type as typography } from '@/ui/theme';
+import { StartupFailure } from '@/ui/StartupFailure';
+import { palettes, space } from '@/ui/theme';
 import type { ThemePreference } from '@/ui/theme';
 import { UndoToastHost } from '@/ui/UndoToast';
 import { ThemeProvider, useTheme } from '@/ui/useTheme';
@@ -86,10 +87,9 @@ export default function RootLayout() {
 
   if (startupError) {
     return (
-      <View style={[styles.centered, { backgroundColor: palettes.dark.bg }]}>
-        <Text style={[styles.errorTitle, { color: palettes.dark.text }]}>Sage Pod could not start</Text>
-        <Text style={[styles.errorBody, { color: palettes.dark.textMuted }]}>{startupError}</Text>
-      </View>
+      <SafeAreaProvider>
+        <StartupFailure message={startupError} />
+      </SafeAreaProvider>
     );
   }
 
@@ -167,13 +167,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.md,
     padding: space.xl,
-  },
-  errorTitle: {
-    ...typography.heading,
-    textAlign: 'center',
-  },
-  errorBody: {
-    ...typography.body,
-    textAlign: 'center',
   },
 });

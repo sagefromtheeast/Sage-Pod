@@ -16,10 +16,12 @@ import { clearQueue, getQueueSlots, listQueue, reorderQueue, restoreQueueSlots }
 import { setSetting, useSetting } from '@/db/settings';
 import type { EpisodeWithFeed } from '@/db/types';
 import { useQuery } from '@/db/useQuery';
+import { refreshSummary } from '@/feed/refreshSummary';
 import { refreshAllFeeds } from '@/feed/sync';
 import { player, useCurrentEpisodeId } from '@/player';
 import { queueTimeLeft } from '@/player/queueSorting';
 import { showDialog } from '@/ui/Dialog';
+import { showToast } from '@/ui/UndoToast';
 import { EpisodeList } from '@/ui/episode/EpisodeList';
 import { DraggableList } from '@/ui/DraggableList';
 import { EmptyState } from '@/ui/EmptyState';
@@ -30,7 +32,6 @@ import { QueueSortSheet } from '@/ui/queue/QueueSortSheet';
 import { SELECTION_BAR_HEIGHT, SelectionBar } from '@/ui/SelectionBar';
 import { SwipeableEpisodeRow } from '@/ui/SwipeableEpisodeRow';
 import { MINI_PLAYER_HEIGHT, radius, space, type as typography } from '@/ui/theme';
-import { showToast } from '@/ui/UndoToast';
 import { useEpisodeSelection } from '@/ui/useEpisodeSelection';
 import { useTheme } from '@/ui/useTheme';
 import { formatDuration } from '@/util/time';
@@ -83,7 +84,7 @@ export default function QueueScreen() {
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await refreshAllFeeds({ force: true });
+      showToast(refreshSummary(await refreshAllFeeds({ force: true })));
     } finally {
       setRefreshing(false);
     }

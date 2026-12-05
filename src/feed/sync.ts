@@ -1,4 +1,4 @@
-import { getDb } from '@/db';
+import { batchChangeNotifications, getDb } from '@/db';
 import { listAutoDownloadCandidates } from '@/db/episodes';
 import { getFeedByUrl, listFeedsToRefresh, moveEmbeddedCredentials, subscribeFeed } from '@/db/feeds';
 import { getSettings } from '@/db/settings';
@@ -6,6 +6,7 @@ import { notifyNewEpisodes, notifyRefreshFailed } from '@/notify';
 import type { FeedRow } from '@/db/types';
 import { enqueueMany } from '@/db/queue';
 import { onCellular, queueDownload } from '@/player/downloads';
+import { SingleFlight } from '@/util/singleFlight';
 
 import {
   boolOverride,
@@ -276,19 +277,31 @@ let refreshesRunning = 0;
 
 /** Whether a feed refresh is writing; a database restore waits for none. */
 export function isRefreshing(): boolean {
-  return refreshesRunning > 0;
+  return refreshesRunning > 0 || feedRefreshes.isRunning();
 }
 
-export async function refreshFeed(
+/**
+ * One refresh per podcast at a time. Startup, pull-to-refresh, the podcast
+ * page and the background task can all ask at once; overlapping runs used to
+ * insert the same new episodes twice (a UNIQUE failure that lost the batch)
+ * or queue and notify them twice. The same request joins the running one;
+ * a different one (full, a new address, cleared validators) runs after it.
+ */
+const feedRefreshes = new SingleFlight<number, SyncResult>();
+
+export function refreshFeed(
   feed: FeedRow,
   options: { full?: boolean; quiet?: boolean } = {}
 ): Promise<SyncResult> {
-  refreshesRunning += 1;
-  try {
-    return await refreshFeedNow(feed, options);
-  } finally {
-    refreshesRunning -= 1;
-  }
+  const tag = JSON.stringify([feed.feed_url, feed.etag, feed.last_modified, !!options.full, !!options.quiet]);
+  return feedRefreshes.run(feed.id, tag, async () => {
+    refreshesRunning += 1;
+    try {
+      return await refreshFeedNow(feed, options);
+    } finally {
+      refreshesRunning -= 1;
+    }
+  });
 }
 
 async function refreshFeedNow(feed: FeedRow, options: { full?: boolean; quiet?: boolean }): Promise<SyncResult> {
@@ -378,8 +391,25 @@ export type RefreshAllResult = {
  * 80 subscriptions would otherwise open 80 sockets on a phone radio, and one
  * slow host would stall the batch.
  */
-export async function refreshAllFeeds(
+const allRefreshes = new SingleFlight<'all', RefreshAllResult>();
+
+export function refreshAllFeeds(
   options: { force?: boolean; concurrency?: number; onProgress?: (done: number, total: number) => void } = {}
+): Promise<RefreshAllResult> {
+  // A pull-to-refresh during startup's refresh waits for it, then checks every
+  // podcast; a second automatic one just shares the running result.
+  return allRefreshes.run('all', options.force ? 'force' : 'due', async () => {
+    const release = batchChangeNotifications();
+    try {
+      return await refreshAllFeedsNow(options);
+    } finally {
+      release();
+    }
+  });
+}
+
+async function refreshAllFeedsNow(
+  options: { force?: boolean; concurrency?: number; onProgress?: (done: number, total: number) => void }
 ): Promise<RefreshAllResult> {
   const { force = false, concurrency = 4, onProgress } = options;
   const staleAfterMs = force ? 0 : getSettings().refreshIntervalMinutes * 60_000;

@@ -40,10 +40,8 @@ export function MiniPlayer() {
           styles.surface,
           {
             borderColor:
-              theme.scheme === 'dark'
-                ? 'rgba(255, 255, 255, 0.12)'
-                : 'rgba(0, 0, 0, 0.08)',
-            shadowColor: theme.scheme === 'dark' ? '#000' : theme.textMuted,
+              theme.glassBorder,
+            shadowColor: theme.shadow,
           },
         ]}
       >
@@ -53,9 +51,7 @@ export function MiniPlayer() {
             styles.progressTrack,
             {
               backgroundColor:
-                theme.scheme === 'dark'
-                  ? 'rgba(255, 255, 255, 0.08)'
-                  : 'rgba(0, 0, 0, 0.06)',
+                theme.glassTrack,
             },
           ]}
         >

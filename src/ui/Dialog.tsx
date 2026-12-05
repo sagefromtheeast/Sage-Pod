@@ -70,7 +70,7 @@ function tint(hex: string, alpha: number): string {
 
 function buttonColors(button: DialogButton, last: boolean, theme: Palette) {
   if (button.style === 'destructive') {
-    return { bg: theme.danger, fg: theme.scheme === 'light' ? '#FFFFFF' : '#2A0B0B' };
+    return { bg: theme.danger, fg: theme.onDanger };
   }
   if (button.style === 'cancel' || !last) return { bg: 'transparent', fg: theme.text };
   return { bg: theme.accent, fg: theme.onAccent };
