@@ -25,6 +25,7 @@ export function seedSql() {
   // Schema 7 adds feeds.notify (default 0, so the inserts below need nothing new).
   // Schema 8 adds episodes.chapters_json (Podlove chapters from the feed); NULL here, so
   // episode 3 keeps its chapters file.
+  // Schema 9 adds only indexes, so the inserts below are unchanged.
   let epId = 0;
   FEEDS.forEach(([title, author, , desc], fi) => {
     const id = fi + 1;

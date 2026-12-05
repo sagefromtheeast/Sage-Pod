@@ -27,7 +27,11 @@ export function getDb(): SQLiteDatabase {
 
 /** Runs migrations exactly once, however many callers await it. */
 export function initDb(): Promise<void> {
-  initPromise ??= migrate(getDb());
+  initPromise ??= migrate(getDb()).catch((error: unknown) => {
+    // Let a later call (the startup screen's "Try again") run it afresh.
+    initPromise = null;
+    throw error;
+  });
   return initPromise;
 }
 
