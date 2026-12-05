@@ -1,0 +1,48 @@
+# Sage Pod release smoke test (Android). Run against the internal-track build
+# on a real phone before promoting a release: see maestro/README.md.
+appId: com.sagefromtheeast.sagepodplayer
+env:
+  # Any public podcast feed with a few episodes; override with -e FEED_HOST_PATH=…
+  FEED_HOST_PATH: feeds.npr.org/510289/podcast.xml
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Allow"
+    optional: true
+
+# The five tabs load.
+- assertVisible: "Home"
+- tapOn: "Queue"
+- tapOn: "Inbox"
+- tapOn: "Discover"
+- tapOn: "Library"
+
+# A podcast link opens its page; subscribing works.
+- openLink: "itpc://${FEED_HOST_PATH}"
+- extendedWaitUntil:
+    visible: "Subscribe"
+    timeout: 30000
+- tapOn: "Subscribe"
+- extendedWaitUntil:
+    visible: "Subscribed to.*"
+    timeout: 30000
+
+# Stream the newest episode; the mini player appears and pauses.
+- tapOn:
+    text: "Stream|Play"
+    index: 0
+- extendedWaitUntil:
+    visible: "Now playing: .*"
+    timeout: 30000
+- tapOn: "Now playing: .*"
+
+# Now Playing: skip both ways, pause, close.
+- tapOn: "Skip forward .*"
+- tapOn: "Skip back .*"
+- tapOn: "Pause"
+- tapOn: "Close player"
+
+# The queue screen still opens with playback loaded.
+- tapOn: "Queue"
+- assertVisible: "Now playing: .*"
